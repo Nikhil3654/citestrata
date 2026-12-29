@@ -1,0 +1,67 @@
+{
+  "version": "5.0",
+  "scope": "Official QASPER v0.3 held-out, subject to source-lineage audit. No model changes after held-out evaluation begins.",
+  "dataset": {
+    "name": "allenai/qasper",
+    "training_revision": "91bc63e221475d59a6e17e4299fbfc5a919d7c7a",
+    "release": "0.3",
+    "papers": 416,
+    "questions": 1451,
+    "test_url": "https://qasper-dataset.s3.us-west-2.amazonaws.com/qasper-test-and-evaluator-v0.3.tgz",
+    "test_sha256": "72a52a41193e2838b8074f80ac074b94f956b84886c36a61c58a7df4171bdd72",
+    "train_dev_url": "https://qasper-dataset.s3.us-west-2.amazonaws.com/qasper-train-dev-v0.3.tgz",
+    "train_dev_sha256": "a28fdf966db827bcee3d873107d6b6669864fb7ca8fbf73a192f5e39191bdb5a"
+  },
+  "models": {
+    "embedder": {
+      "name": "BAAI/bge-small-en-v1.5",
+      "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
+    },
+    "reranker": {
+      "name": "Qwen/Qwen3-Reranker-4B",
+      "revision": "22e683669bc0f0bd69640a1354a6d0aebcfeede5"
+    },
+    "reader": {
+      "name": "Qwen/Qwen3-4B",
+      "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+      "adapter_sha256": "94cbd62bc44e944c6142997305c4b9a5d2c829cbe86656a5f011f6e6da8dca69"
+    }
+  },
+  "retrieval": {
+    "chunk_words": 220,
+    "chunk_overlap": 40,
+    "embed_max_length": 512,
+    "embed_batch": 32,
+    "depth": 80,
+    "rerank_max_length": 1024,
+    "rerank_batch": 8,
+    "mmr_weight": 0.25
+  },
+  "generation": {
+    "base_passages": 10,
+    "base_cap": 2048,
+    "expanded_passages": 24,
+    "expanded_cap": 4096,
+    "max_new_tokens": 256,
+    "seed": 42,
+    "precision": "NF4 double quantization, FP16 compute",
+    "decoding": "greedy, non-thinking",
+    "expanded_acceptance": "nonempty non-abstaining answer below generation token limit; expanded prompt differs from base",
+    "review_prompt_budget_retained": true
+  },
+  "arms": [
+    "frozen_dense",
+    "tuned_dense",
+    "tuned_mmr",
+    "adaptive"
+  ],
+  "evidence": "Selected source paragraphs of the answer-producing context; empty for exact abstention or empty output. Context-only evidence also reported separately. Text only: no table/figure image prediction.",
+  "primary": "adaptive, all official questions, official Answer F1 and Evidence F1",
+  "diagnostics": [
+    "official text_evidence_only on all questions",
+    "conservative no-float-annotation subset, not asserted identical to published text-only subset",
+    "paper-clustered paired intervals",
+    "by answer type, answerability, evidence hit/recall, latency"
+  ],
+  "historical_note": "The final V4.2 policy is expansion only; FLAN-T5 is not invoked. Dense-only arms are newly defined V5 ablations, not identical to the historical 30.40 F1 control."
+}
