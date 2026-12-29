@@ -1,0 +1,1 @@
+Aggregate V6 results. Do not publish raw predictions, checkpoints, model weights or private input archives. Keep original result ZIP and separate trained selector ZIP in private backup. This is a validation confirmation experiment, not a new official held-out test evaluation.
