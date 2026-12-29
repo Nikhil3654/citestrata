@@ -1,0 +1,31 @@
+{
+  "scope": "calibration, hindsight reference score only; not deployable",
+  "base_plus_top3": {
+    "arms": [
+      "adaptive_base",
+      "focus_top3"
+    ],
+    "answer_f1": 50.06341229636731,
+    "baseline_zero_rescued": 38
+  },
+  "best_of_three": {
+    "arms": [
+      "adaptive_base",
+      "focus_top3",
+      "focus_top5"
+    ],
+    "answer_f1": 52.68098158007196,
+    "baseline_zero_rescued": 51
+  },
+  "best_of_all_distinct": {
+    "arms": [
+      "adaptive_base",
+      "base_mmr",
+      "focus_top3",
+      "focus_top5",
+      "order_top3"
+    ],
+    "answer_f1": 55.342636803523526,
+    "baseline_zero_rescued": 66
+  }
+}
