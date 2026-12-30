@@ -86,6 +86,7 @@
         throw new Error("Upload completed without a document title");
       }
       pdfInput.value = "";
+      tokenInput.value = "";
       // Refresh the library and the existing checkbox-based paper selection.
       await refreshLibrary();
       if (typeof loadPapers === "function") await loadPapers();

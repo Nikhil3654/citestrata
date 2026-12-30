@@ -1,0 +1,11 @@
+{
+  "comparison": "adaptive vs tuned_dense",
+  "analysis": "retrospective paired paper bootstrap",
+  "papers": 416,
+  "questions": 1451,
+  "draws": 4000,
+  "seed": 42,
+  "delta_pp": 5.312923560718387,
+  "low_pp": 3.7158893832327835,
+  "high_pp": 6.939010351103336
+}

@@ -60,7 +60,10 @@ const copyStatus = document.getElementById("copyStatus");
 const recentQuestionsEl = document.getElementById("recentQuestions");
 
 function recentQuestions() {
-  return JSON.parse(localStorage.getItem("paperlensRecentQuestions") || "[]");
+  try {
+    const items = JSON.parse(localStorage.getItem("paperlensRecentQuestions") || "[]");
+    return Array.isArray(items) ? items.filter(q=>typeof q==="string").slice(0,6) : [];
+  } catch { return []; }
 }
 
 function saveRecentQuestion(question) {
@@ -120,12 +123,14 @@ async function loadPapers() {
     return;
   }
 
+  const prior = new Map([...paperListEl.querySelectorAll("input")].map(i=>[i.value,i.checked]));
   paperListEl.innerHTML = "";
 
   data.papers.forEach((paper) => {
     const label = document.createElement("label");
     label.className = "paper-item";
     label.innerHTML = `<input type="checkbox" checked value="${escapeHtml(paper)}" /> <span>${escapeHtml(paper)}</span>`;
+    label.querySelector("input").checked = prior.get(paper) ?? true;
     paperListEl.appendChild(label);
   });
 }
@@ -144,13 +149,24 @@ function searchMode() {
   return document.querySelector("input[name='searchMode']:checked").value;
 }
 
+let searchRevision = 0;
+function invalidateResult() {
+  searchRevision += 1;
+  lastAnswer = null;
+  answerCard.classList.add("hidden");
+  document.getElementById("copyButton").disabled = true;
+  document.getElementById("downloadButton").disabled = true;
+}
+
 function updateCharCounter() {
+  invalidateResult();
   charCounter.textContent = `${questionEl.value.length} / 500`;
 }
 
 function setLoading(isLoading) {
   searchButton.disabled = isLoading;
-  searchButton.textContent = isLoading ? "Finding evidence..." : "Find Evidence";
+  document.getElementById("clearButton").disabled = isLoading;
+  searchButton.textContent = isLoading ? "Finding evidence..." : "Find evidence";
 
   if (isLoading) {
     loadingCard.classList.remove("hidden");
@@ -175,6 +191,7 @@ function showError(message) {
   document.getElementById("copyButton").disabled = true;
   document.getElementById("downloadButton").disabled = true;
   answerCard.classList.remove("hidden");
+  document.getElementById("resultQuestion").textContent = "Search failed";
   answerText.textContent = message;
   strengthBadge.className = "badge weak";
   strengthBadge.textContent = "Request error";
@@ -198,6 +215,9 @@ async function search() {
     return;
   }
 
+  invalidateResult();
+  const revision = searchRevision;
+  const activeMode = searchMode();
   setLoading(true);
 
   try {
@@ -209,11 +229,13 @@ async function search() {
       body: JSON.stringify({
         question,
         paper_titles: papers,
-        search_mode: searchMode(),
+        search_mode: activeMode,
       }),
     });
 
     const data = normalizeSearchResponse(await readApiResponse(response), question);
+    if (revision !== searchRevision) return;
+    data.search_mode = activeMode;
     renderAnswer(data);
     lastAnswer = data;
     document.getElementById("copyButton").disabled = false;
@@ -221,6 +243,7 @@ async function search() {
     // A storage failure must not turn a successful search into an API error.
     try { saveRecentQuestion(question); } catch (error) { console.warn(error); }
   } catch (error) {
+    if (revision !== searchRevision) return;
     showError(error instanceof TypeError
       ? "Could not communicate with the API. Check the server terminal and connection."
       : (error.message || "Search failed. Please try again."));
@@ -238,10 +261,11 @@ function badgeClass(strength) {
 
 function renderAnswer(data) {
   answerCard.classList.remove("hidden");
+  document.getElementById("resultQuestion").textContent = data.question;
   answerText.textContent = data.answer;
 
   strengthBadge.className = badgeClass(data.evidence_strength);
-  strengthBadge.textContent = `Evidence: ${data.evidence_strength}`;
+  strengthBadge.textContent = `Retrieval match: ${data.evidence_strength || "unrated"}`;
 
   citationsEl.innerHTML = "";
   if (!data.citations.length) {
@@ -255,7 +279,14 @@ function renderAnswer(data) {
       <strong>${escapeHtml(citation.paper_title)}</strong>
       <span class="page-pill">Page ${escapeHtml(citation.page_number)}</span>
     `;
-    citationsEl.appendChild(card);
+    const target = data.evidence.findIndex(c=>citation.chunk_id ? c.chunk_id===citation.chunk_id :
+      c.paper_title===citation.paper_title && c.page_number===citation.page_number);
+    if(target>=0){
+      const link=document.createElement("a");
+      link.className=card.className;link.href="#evidence-"+target;
+      link.innerHTML=card.innerHTML+" ↘";
+      citationsEl.appendChild(link);
+    } else citationsEl.appendChild(card);
   });
 
   evidenceEl.innerHTML = "";
@@ -280,6 +311,7 @@ function renderAnswer(data) {
 
     const card = document.createElement("div");
     card.className = "evidence-card";
+    card.id="evidence-"+index; card.tabIndex=-1;
     card.innerHTML = `
       <strong>${index + 1}. ${escapeHtml(chunk.paper_title)}, page ${escapeHtml(chunk.page_number)}</strong>
       <p>${escapeHtml(chunk.text)}</p>
@@ -296,12 +328,12 @@ function answerReport() {
 
   return [
     `Question: ${lastAnswer.question}`,
-    `Search mode: ${searchMode()}`,
+    `Search mode: ${lastAnswer.search_mode || searchMode()}`,
     "",
-    "Answer:",
+    "Extracted passages:",
     lastAnswer.answer,
     "",
-    `Evidence strength: ${lastAnswer.evidence_strength}`,
+    `Retrieval match: ${lastAnswer.evidence_strength || "unrated"}`,
     "",
     "Citations:",
     ...lastAnswer.citations.map((citation) => `- ${citation.citation}`),
@@ -314,6 +346,10 @@ function answerReport() {
 }
 
 searchButton.addEventListener("click", search);
+document.getElementById("paperList").addEventListener("change", invalidateResult);
+document.querySelectorAll('input[name="searchMode"]').forEach(el =>
+  el.addEventListener("change", invalidateResult)
+);
 
 questionEl.addEventListener("input", updateCharCounter);
 
@@ -325,22 +361,26 @@ questionEl.addEventListener("keydown", (event) => {
 
 document.getElementById("clearButton").addEventListener("click", () => {
   questionEl.value = "";
+  answerCard.classList.add("hidden"); lastAnswer=null;
   updateCharCounter();
   questionEl.focus();
 });
 
 document.getElementById("randomButton").addEventListener("click", () => {
-  const question = sampleQuestions[Math.floor(Math.random() * sampleQuestions.length)];
+  const options=[...document.querySelectorAll(".suggestion b")].map(b=>b.textContent);
+  const question=options[Math.floor(Math.random()*options.length)] || sampleQuestions[0];
   questionEl.value = question;
   updateCharCounter();
   questionEl.focus();
 });
 
 document.getElementById("selectAllPapers").addEventListener("click", () => {
+  invalidateResult();
   setAllPapers(true);
 });
 
 document.getElementById("clearPapers").addEventListener("click", () => {
+  invalidateResult();
   setAllPapers(false);
 });
 
@@ -357,7 +397,10 @@ document.getElementById("copyButton").addEventListener("click", async () => {
 
   if (!text) return;
 
-  await navigator.clipboard.writeText(text);
+  try {
+    await navigator.clipboard.writeText(text);
+    copyStatus.textContent="Report copied.";
+  } catch { copyStatus.textContent="Clipboard unavailable. Download the report instead."; }
   copyStatus.classList.remove("hidden");
 
   setTimeout(() => {
@@ -375,7 +418,7 @@ document.getElementById("downloadButton").addEventListener("click", () => {
 
   const link = document.createElement("a");
   link.href = url;
-  link.download = "paperlens-answer.txt";
+  link.download = "citestrata-library.txt";
   link.click();
 
   URL.revokeObjectURL(url);

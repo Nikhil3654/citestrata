@@ -1,4 +1,5 @@
 from pathlib import Path
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -11,20 +12,23 @@ from api.schemas import SearchRequest
 from api.verification_routes import router as verification_router
 from api.version import APP_NAME, __version__
 
-app = FastAPI(title="PaperLens API")
+service = PaperLensService()
+
+
+@asynccontextmanager
+async def lifespan(app):
+    service.build_sample_index()
+    yield
+
+
+app = FastAPI(title=f"{APP_NAME} API", version=__version__, lifespan=lifespan)
 app.include_router(verification_router)
 
-service = PaperLensService()
 app.include_router(create_library_router(service))
 
 app.include_router(create_qasper_router())
 
 app.mount("/static", StaticFiles(directory="web"), name="static")
-
-
-@app.on_event("startup")
-def startup():
-    service.build_sample_index()
 
 
 @app.get("/")
@@ -45,7 +49,8 @@ def version():
         "retrieval": "FAISS + BM25 + RRF",
         "embedding_model": "BAAI/bge-small-en-v1.5",
         "reranker": "cross-encoder/ms-marco-MiniLM-L-6-v2",
-        "deployment": "FastAPI Docker app on Hugging Face Spaces",
+        "deployment": "FastAPI PDF library",
+        "answer_mode": "extractive",
     }
 
 
@@ -68,6 +73,9 @@ def search(request: SearchRequest):
 
     if request.paper_titles is not None and len(request.paper_titles) == 0:
         raise HTTPException(status_code=400, detail="Select at least one paper.")
+
+    if request.search_mode not in {"hybrid", "semantic"}:
+        raise HTTPException(status_code=400, detail="Choose hybrid or semantic search.")
 
     return service.search(
         question=question,

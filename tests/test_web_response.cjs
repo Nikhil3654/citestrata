@@ -51,3 +51,23 @@ test('errors clear the previous export', () => {
   assert.equal(vm.runInContext('strengthBadge.textContent',ctx),'Request error');
   assert.equal(vm.runInContext('document.getElementById("copyButton").disabled',ctx),true);
 });
+
+test('editing a question invalidates the previous report', () => {
+  const ctx = context();
+  vm.runInContext("lastAnswer = {answer:'old'}; updateCharCounter();", ctx);
+  assert.equal(vm.runInContext('lastAnswer', ctx), null);
+  assert.equal(vm.runInContext('document.getElementById("downloadButton").disabled', ctx), true);
+});
+test('a delayed response cannot replace a different question', async () => {
+  const ctx = context();
+  ctx.fetch = async () => {
+    vm.runInContext("questionEl.value='new'; updateCharCounter();", ctx);
+    return {ok:true, headers:{get:()=> 'application/json'}, json:async()=>({
+      answer:'old response', citations:[], evidence_used:[], evidence_strength:'strong'
+    })};
+  };
+  await vm.runInContext("questionEl.value='old'; selectedPapers=()=>['BERT']; searchMode=()=>'hybrid'; loadStatus=async()=>{}; search()", ctx);
+  assert.equal(vm.runInContext("searchRevision", ctx), 2);
+  assert.equal(vm.runInContext("lastAnswer", ctx), null);
+  assert.equal(vm.runInContext("searchButton.disabled", ctx), false);
+});

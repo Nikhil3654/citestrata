@@ -46,4 +46,3 @@ python -m unittest discover -s tests -p test_scientific_benchmark_v5.py -v
 ```
 
 The notebook's embedded source is identical to `scripts/scientific_benchmark_v5.py`. Local tests exercise sanitization, chunking and context policy, resume ZIP/expanded-folder recovery, prediction assembly and paired intervals. Local checks do not run CUDA, download the official archive, or generate official model outputs.
-

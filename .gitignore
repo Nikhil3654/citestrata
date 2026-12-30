@@ -31,3 +31,17 @@ Thumbs.db
 /data/library/
 
 /data/qasper/
+
+# Local models, PDFs, index caches and experiment output
+/private_scientific_assets/
+/data/cache/
+/.pytest_cache/
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.zip
+*.partial
+.env.*
+!.env.example
+**/*_predictions.jsonl
