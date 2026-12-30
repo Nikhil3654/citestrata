@@ -9,6 +9,7 @@ The first CiteStrata research release brings together the original PaperLens exp
 - Anonymous paper totals enable public statistical replay. The additional direct interval was computed from saved scores after the experiment.
 - Three development studies document rejected alternatives, including prompt synthesis and answer verification.
 - The library identifies extracted passages, rejects unsupported search modes and discards stale results. Both interfaces use the CiteStrata name.
+- PDF extraction preserves source page numbers and rejects encrypted or textless documents. The ingestion diagnostic records textless-page coverage. Retrieval checks reject misaligned indexes, and full citation hits require paper and page to match the same result.
 - CPU checks cover the Python suite, browser logic and saved-result consistency. Private trained assets and raw predictions remain outside this distribution.
 
 [Read the research report](docs/SCIENTIFIC_FINAL.md) · [Verify the statistics](docs/REPRODUCE.md)

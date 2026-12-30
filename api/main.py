@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 
 from api.library_routes import create_library_router
 from api.qasper_routes import create_qasper_router
-from api.paper_service import PaperLensService
+from api.paper_service import InvalidPaperSelection, PaperLensService
 from api.schemas import SearchRequest
 from api.verification_routes import router as verification_router
 from api.version import APP_NAME, __version__
@@ -77,11 +77,14 @@ def search(request: SearchRequest):
     if request.search_mode not in {"hybrid", "semantic"}:
         raise HTTPException(status_code=400, detail="Choose hybrid or semantic search.")
 
-    return service.search(
-        question=question,
-        paper_titles=request.paper_titles,
-        search_mode=request.search_mode,
-    )
+    try:
+        return service.search(
+            question=question,
+            paper_titles=request.paper_titles,
+            search_mode=request.search_mode,
+        )
+    except InvalidPaperSelection as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.get("/api/benchmark")

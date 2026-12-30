@@ -60,3 +60,16 @@ def test_smoke_notebook_accepts_github_wrapper(tmp_path):
         target = tmp_path / f'result{i}'
         scope['stage_code'](source, target)
         assert (target/'paperlens_scientific/engine.py').read_text() == 'fixture'
+
+
+def test_unknown_paper_scope_is_a_client_error():
+    from api.paper_service import InvalidPaperSelection
+
+    with patch.object(service, 'build_sample_index'), patch.object(
+        service, 'search', side_effect=InvalidPaperSelection('Unknown papers: missing')
+    ), TestClient(app) as client:
+        response = client.post('/api/search', json={
+            'question': 'How?', 'paper_titles': ['missing'], 'search_mode': 'hybrid'
+        })
+        assert response.status_code == 400
+        assert 'Unknown papers' in response.json()['detail']

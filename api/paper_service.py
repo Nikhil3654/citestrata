@@ -49,6 +49,10 @@ PAPERS = [
 ]
 
 
+class InvalidPaperSelection(ValueError):
+    """The requested library scope does not exist or is empty."""
+
+
 class PaperLensService:
     def __init__(self):
         self.state = None
@@ -238,13 +242,13 @@ class PaperLensService:
             return chunks, self.state["index"], self.state["bm25_index"]
 
         if not paper_titles:
-            raise ValueError("Select at least one paper")
+            raise InvalidPaperSelection("Select at least one paper")
 
         selected = set(paper_titles)
         available = {chunk["paper_title"] for chunk in chunks}
         unknown = selected - available
         if unknown:
-            raise ValueError(f"Unknown papers: {', '.join(sorted(unknown))}")
+            raise InvalidPaperSelection(f"Unknown papers: {', '.join(sorted(unknown))}")
 
         key = tuple(sorted(selected))
         cache = self.state.setdefault("scope_cache", {})

@@ -49,3 +49,13 @@ node --test tests/*.cjs
 ```
 
 The library API uses an extractive answer writer, a BGE index, BM25 and a MiniLM reranker. The scientific PDF reader uses separate weights and the adaptive policy. The API tests use fixtures for model calls. The public statistics come from the saved QASPER evaluation.
+
+## PDF extraction diagnostic
+
+To measure extraction coverage with your own local PDFs, run:
+
+```sh
+python -m scripts.ingestion_benchmark --input data/papers --output reports/ingestion.json
+```
+
+The [reference CSV](../data/questions/extraction_references.csv) is an empty template for reviewed passages. Fill a local copy with a PDF basename, one-based page number and expected text, then pass its path with `--references`. The diagnostic reports text coverage, extraction errors and exact normalized passage matches on the specified page. It is separate from QASPER and does not measure OCR or answer quality.
