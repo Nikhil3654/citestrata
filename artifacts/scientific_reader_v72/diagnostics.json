@@ -1,0 +1,34 @@
+{
+  "oof_structure": {
+    "wins": 38,
+    "ties": 441,
+    "losses": 30,
+    "baseline_zero_rescued": 26
+  },
+  "oof_lexical": {
+    "wins": 44,
+    "ties": 427,
+    "losses": 38,
+    "baseline_zero_rescued": 25
+  },
+  "oof_full": {
+    "wins": 49,
+    "ties": 414,
+    "losses": 46,
+    "baseline_zero_rescued": 22
+  },
+  "agreement": {
+    "wins": 25,
+    "ties": 452,
+    "losses": 32,
+    "baseline_zero_rescued": 11
+  },
+  "oracle": {
+    "wins": 117,
+    "ties": 392,
+    "losses": 0,
+    "baseline_zero_rescued": 51
+  },
+  "baseline_zero_questions": 178,
+  "all_three_candidates_zero_questions": 127
+}

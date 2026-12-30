@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 438" width="1100" height="438" role="img" aria-labelledby="title desc">
+<title id="title">Answer F1 gains with the same Qwen3-4B reader</title>
+<desc id="desc">Paired paper bootstrap estimates. The combined change is 5.31 points, with a 95% interval from 3.72 to 6.94.</desc>
+<rect width="1100" height="438" rx="14" fill="#f8f8f3"/>
+<g font-family="Arial, sans-serif" fill="#173b37">
+<text x="36" y="40" font-size="16" font-weight="bold" letter-spacing="2" fill="#17725e">CITESTRATA   /   QASPER TEST</text>
+<text x="36" y="86" font-family="Georgia,serif" font-size="36">What changed with the same reader?</text>
+<text x="1060" y="85" font-size="18" text-anchor="end">1,451 questions  ·  416 papers</text>
+<path d="M36 107H1060" stroke="#bdcfc8"/>
+<rect x="18" y="278" width="1064" height="76" rx="7" fill="#e2f0e9"/>
+<text x="36" y="136" font-size="16" fill="#516b68">Pipeline change</text>
+<text x="372" y="136" font-size="16" fill="#516b68">Change in Answer F1 (points)</text>
+<text x="1060" y="136" text-anchor="end" font-size="16" fill="#516b68">Estimate and 95% interval</text>
+<path d="M372 150V354" stroke="#819895"/><text x="372" y="377" font-size="16" text-anchor="middle">0</text>
+<path d="M436 150V354" stroke="#cedbd5"/><text x="436" y="377" font-size="16" text-anchor="middle">1</text>
+<path d="M500 150V354" stroke="#cedbd5"/><text x="500" y="377" font-size="16" text-anchor="middle">2</text>
+<path d="M564 150V354" stroke="#cedbd5"/><text x="564" y="377" font-size="16" text-anchor="middle">3</text>
+<path d="M628 150V354" stroke="#cedbd5"/><text x="628" y="377" font-size="16" text-anchor="middle">4</text>
+<path d="M692 150V354" stroke="#cedbd5"/><text x="692" y="377" font-size="16" text-anchor="middle">5</text>
+<path d="M756 150V354" stroke="#cedbd5"/><text x="756" y="377" font-size="16" text-anchor="middle">6</text>
+<path d="M820 150V354" stroke="#cedbd5"/><text x="820" y="377" font-size="16" text-anchor="middle">7</text>
+<text x="36" y="174" font-size="21" font-weight="bold">Reranking + diversity</text>
+<text x="36" y="197" font-size="16" fill="#4a605f">relative to dense retrieval</text>
+<path d="M519.6100376534241 176H722.791710453793 M519.6100376534241 168v16 M722.791710453793 168v16" stroke="#345b75" stroke-width="3"/>
+<circle cx="620.5704278257584" cy="176" r="9" fill="#345b75" stroke="white" stroke-width="2"/>
+<text x="1060" y="183" font-size="20" text-anchor="end" fill="#345b75"><tspan font-weight="bold">+3.88</tspan>  [2.31, 5.48]</text>
+<text x="36" y="244" font-size="21" font-weight="bold">Adaptive expansion</text>
+<text x="36" y="267" font-size="16" fill="#4a605f">relative to reranking + diversity</text>
+<path d="M421.787767862386 246H504.6715608117314 M421.787767862386 238v16 M504.6715608117314 238v16" stroke="#345b75" stroke-width="3"/>
+<circle cx="463.45668006021833" cy="246" r="9" fill="#345b75" stroke="white" stroke-width="2"/>
+<text x="1060" y="253" font-size="20" text-anchor="end" fill="#345b75"><tspan font-weight="bold">+1.43</tspan>  [0.78, 2.07]</text>
+<text x="36" y="314" font-size="21" font-weight="bold">Combined change</text>
+<text x="36" y="337" font-size="16" fill="#4a605f">relative to dense retrieval</text>
+<path d="M609.8169205268981 316H816.0966624706135 M609.8169205268981 308v16 M816.0966624706135 308v16" stroke="#09664e" stroke-width="3"/>
+<circle cx="712.0271078859768" cy="316" r="9" fill="#09664e" stroke="white" stroke-width="2"/>
+<text x="1060" y="323" font-size="20" text-anchor="end" fill="#09664e"><tspan font-weight="bold">+5.31</tspan>  [3.72, 6.94]</text>
+<text x="36" y="414" font-size="16" fill="#516b68">Paired bootstrap  ·  4,000 resamples by paper  ·  The combined interval uses the direct paired comparison.</text>
+</g></svg>

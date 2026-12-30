@@ -3,124 +3,71 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PaperLens</title>
+  <title>CiteStrata</title>
   <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/library.css" />
+  <link rel="stylesheet" href="/static/qasper.css" />
 </head>
 <body>
-  <main class="shell">
-    <header class="hero">
-      <div>
-        <p class="eyebrow">Citation-grounded research assistant</p>
-        <h1>PaperLens</h1>
-        <p class="hero-copy">Ask research papers. Get cited answers with retrievable evidence.</p>
-      </div>
-      <div class="hero-status">
-        <span id="statusDot" class="status-dot"></span>
-        <span id="status">Preparing index...</span>
-      </div>
-    </header>
-
-    <section class="layout">
-      <aside class="sidebar">
-        <section class="panel">
+<header><div class="bar"><div class="brand"><i aria-hidden="true"></i>CiteStrata</div><nav aria-label="Workspace"><button data-tab="pdf" aria-pressed="true">Library search</button><button data-tab="qasper">QASPER</button><button data-tab="bench">Benchmarks</button></nav>
+<div class="health"><span id="statusDot"></span><span id="status">Connecting…</span></div></div></header>
+<select hidden aria-label="Collection" id="paperlensCollection"><option value="pdf">Library</option><option value="qasper">QASPER</option></select><span hidden id="collectionDescription"></span>
+<main class="layout">
+<aside class="sidebar">
+<div class="section-head"><h2>Sources</h2><button id="import" aria-label="Import PDF">＋ Import PDF</button></div>
+<button id="toggleSources" aria-expanded="false" aria-controls="sourceOptions">Show filters and history</button><div id="sourceOptions"><input type="search" id="filter" placeholder="Filter papers" aria-label="Filter papers">
+<div class="mini-actions"><span id="count"></span><button id="selectAllPapers">Select all</button><button id="clearPapers">Clear</button></div>
+<div id="paperList"></div><p id="empty" hidden>No matching papers.</p>
+<div class="recent"><div class="section-head"><h2>Recent questions</h2><button id="forget">Clear</button></div><div id="recentQuestions"></div></div>
+</div></aside>
+<section class="workspace"><section id="qasperWorkspace" class="panel qasper-workspace" hidden>
           <div class="section-head">
-            <h2>Paper Library</h2>
-            <span class="tiny-label">Sources</span>
+            <h2>Search QASPER papers</h2>
+            <span class="tiny-label" id="qasperStatus">Not loaded</span>
           </div>
-
-          <div class="mini-actions">
-            <button id="selectAllPapers">Select all</button>
-            <button id="clearPapers">Clear</button>
+          <p class="side-note">This collection retrieves relevant source passages; it does not generate final answers.</p>
+          <div class="qasper-field">
+            <label for="qasperPaper">Paper scope</label>
+            <select id="qasperPaper"><option value="">All QASPER papers</option></select>
           </div>
-
-          <div id="paperList" class="paper-list"></div>
+          <div class="qasper-field">
+            <label for="qasperQuestion">Research question</label>
+            <textarea id="qasperQuestion" maxlength="500" placeholder="What evaluation metrics are used in these papers?"></textarea>
+          </div>
+          <div class="qasper-mode-row">
+            <label for="qasperMode">Retrieval</label>
+            <select id="qasperMode">
+              <option value="hybrid">Hybrid (FAISS + BM25)</option>
+              <option value="semantic">Semantic (FAISS)</option>
+            </select>
+            <label class="qasper-check"><input id="qasperRerank" type="checkbox" /> Rerank evidence</label>
+          </div>
+          <div class="actions"><button id="qasperSearchButton" type="button" class="primary" disabled>Find passages</button></div>
+          <p id="qasperFeedback" class="side-note" role="status" aria-live="polite"></p>
+          <div class="qasper-results" id="qasperResults" aria-label="Retrieved research passages"></div>
         </section>
 
-        <section class="panel">
-          <div class="section-head">
-            <h2>Search Mode</h2>
-          </div>
-          <div class="segmented">
-            <label>
-              <input type="radio" name="searchMode" value="hybrid" checked />
-              <span>Hybrid</span>
-            </label>
-            <label>
-              <input type="radio" name="searchMode" value="semantic" />
-              <span>Semantic</span>
-            </label>
-          </div>
-          <p class="side-note">Hybrid combines semantic search, keyword search, and reranking.</p>
-        </section>
 
-        <section class="panel">
-          <div class="section-head">
-            <h2>Benchmark</h2>
-          </div>
-          <div class="metric">
-            <span>Top-1 paper routing</span>
-            <strong>100%</strong>
-          </div>
-          <div class="metric">
-            <span>Strict page hit</span>
-            <strong>86.7%</strong>
-          </div>
-        </section>
-
-        <section class="panel">
-          <div class="section-head">
-            <h2>Recent</h2>
-          </div>
-          <div id="recentQuestions" class="recent-list">
-            <p class="side-note">Your recent questions will appear here.</p>
-          </div>
-        </section>
-      </aside>
-
-      <section class="workspace">
-        <section class="composer panel">
-          <div class="section-head">
-            <h2>Ask Papers</h2>
-            <span class="tiny-label">FAISS + BM25 + Reranker</span>
-          </div>
-
-          <div class="samples">
-            <button data-question="What is self-attention and why is it useful?">Self-attention</button>
-            <button data-question="What is masked language modeling in BERT?">BERT MLM</button>
-            <button data-question="What is next sentence prediction in BERT?">BERT NSP</button>
-            <button data-question="How does retrieval augmented generation use external knowledge?">RAG</button>
-            <button data-question="What is the role of the retriever in RAG?">Retriever</button>
-            <button data-question="How does LoRA reduce the number of trainable parameters?">LoRA</button>
-            <button data-question="What parameters are trained in LoRA?">LoRA parameters</button>
-            <button data-question="Why does chain-of-thought prompting improve reasoning?">Chain-of-thought</button>
-          </div>
-
-          <textarea id="question" maxlength="500" placeholder="Ask about the indexed papers..."></textarea>
-
-          <div class="helper-row">
-            <span>PaperLens answers only from selected papers. Press Ctrl+Enter to search.</span>
-            <span id="charCounter">0 / 500</span>
-          </div>
-
-          <div class="actions">
-            <button id="searchButton" class="primary">Find Evidence</button>
-            <button id="randomButton">Random question</button>
-            <button id="clearButton">Clear</button>
-          </div>
-        </section>
-
-        <section id="loadingCard" class="panel loading-card hidden">
+<section class="composer">
+<h1>Search your library</h1>
+<div class="sheet">
+<textarea id="question" aria-label="Research question" maxlength="500" placeholder="What would you like to find in your papers?"></textarea>
+<div class="tools"><div class="segmented" role="group" aria-label="Search method"><label title="Keyword and semantic retrieval"><input type="radio" name="searchMode" value="hybrid" checked><span>Hybrid</span></label><label title="Search by meaning"><input type="radio" name="searchMode" value="semantic"><span>Semantic</span></label></div>
+<span id="charCounter"></span><button id="clearButton">Clear</button><button id="searchButton" class="primary">Find evidence</button></div></div>
+<div class="hint"><span id="scope"></span><span>Ctrl / ⌘ + Enter to search</span></div>
+</section>
+<section id="loadingCard" class="panel loading-card hidden">
           <div class="loading-title">Finding evidence...</div>
           <div class="shimmer line wide"></div>
           <div class="shimmer line"></div>
           <div class="shimmer line short"></div>
         </section>
 
-        <section id="answerCard" class="panel answer-card hidden">
+        <section id="answerCard" aria-live="polite" class="panel answer-card hidden">
           <div class="answer-head">
             <div>
-              <p class="eyebrow">Grounded response</p>
-              <h2>Answer</h2>
+              <p class="eyebrow">Library search · Extracted passages</p>
+              <h2 id="resultQuestion">Answer</h2>
             </div>
             <span id="strengthBadge" class="badge">Evidence</span>
           </div>
@@ -138,19 +85,45 @@
           </div>
 
           <div class="actions">
-            <button id="copyButton">Copy answer</button>
-            <button id="downloadButton">Download answer report</button>
+            <button id="copyButton">Copy report</button>
+            <button id="downloadButton">Download report</button>
           </div>
           <p id="copyStatus" class="tiny-label hidden">Copied answer.</p>
         </section>
-      </section>
-    </section>
+<section id="examples"><div class="section-head"><h2>Questions to explore</h2><button id="randomButton">Shuffle question ↻</button></div><div id="suggestions"></div></section>
+</section>
+<section id="bench" hidden><h1>Benchmarks</h1>
+<h2>Answer quality</h2><p>Official QASPER test · 1,451 questions across 416 papers</p>
+<table><thead><tr><th>Reader and retrieval</th><th>Answer F1</th><th>Evidence F1</th></tr></thead><tbody>
+<tr><td>Untuned · dense</td><td>41.67%</td><td>20.05%</td></tr>
+<tr><td>Tuned · dense</td><td>50.35%</td><td>22.51%</td></tr>
+<tr><td>Tuned · MMR</td><td>54.24%</td><td>25.65%</td></tr>
+<tr><td>Tuned · adaptive</td><td>55.67%</td><td>25.11%</td></tr></tbody></table>
+<p>Reranking, diverse selection and adaptive expansion added 5.31 Answer F1 points with the same tuned 4B reader (95% paired interval +3.72 to +6.94). Reranking and a second pass add compute.</p>
+<h2>Citation selection</h2><p>Separate validation confirmation · 496 questions across 140 papers</p>
+<table><tr><th>Selection policy</th><th>Evidence F1</th><th>Mean citations</th></tr><tr><td>All context</td><td>20.64%</td><td>7.91</td></tr><tr><td>Answer-aware</td><td>40.91%</td><td>1.24</td></tr></table>
+<p>The research runs use a known source paper and structured text. Library search displays extracts from PDFs. Its retrieval scores measure relevance, not factual accuracy.</p>
+<h2>Library search</h2><p>15 sample questions across five PDFs · 100% top-1 paper routing · 86.7% strict page hit rate.</p></section></main>
+<dialog id="importDialog"><form method="dialog"><button aria-label="Close import" class="close">×</button></form><section class="panel" aria-labelledby="libraryImportTitle">
+          <div class="section-head">
+            <h2 id="libraryImportTitle">Import PDFs</h2>
 
-    <footer class="footer">
-      Built with FastAPI, FAISS, BM25, Sentence Transformers, and cross-encoder reranking.
-    </footer>
-  </main>
+          </div>
+          <p class="side-note">Add text-based research PDFs (up to 15 MB, 200 pages). PDF imports must be enabled on the server.</p>
+          <div class="library-fields">
+            <label for="libraryPdf">Research paper PDF</label>
+            <input id="libraryPdf" type="file" accept=".pdf,application/pdf" />
+            <label for="libraryToken">Private upload token</label>
+            <input id="libraryToken" type="password" autocomplete="off" spellcheck="false" placeholder="Token from server terminal" />
+            <button id="libraryUploadButton" class="primary" type="button">Import and index PDF</button>
+          </div>
+          <p id="libraryUploadStatus" class="side-note" role="status" aria-live="polite"></p>
+          <div class="subsection">
+            <h3>Imported documents</h3>
+            <div id="libraryUploadList" class="library-upload-list"></div>
+          </div>
+        </section>
 
-  <script src="/static/app.js"></script>
-</body>
-</html>
+        </dialog>
+<script src="/static/app.js"></script><script src="/static/library.js"></script><script src="/static/qasper.js"></script><script src="/static/workspace.js"></script>
+</body></html>

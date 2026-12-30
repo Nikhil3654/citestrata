@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CiteStrata | Scientific QA</title>
+<style>
+:root{color-scheme:light;--ink:#172d39;--muted:#51636d;--line:#dbe3e4;--accent:#145e60;--paper:#f6f8f7}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);font:15px/1.55 system-ui,sans-serif;color:var(--ink)}header{background:#fff;border-bottom:1px solid var(--line)}.wrap{max-width:1140px;margin:auto;padding:24px 28px}header .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:16px;padding-bottom:16px}.brand{font-size:21px;font-weight:750;letter-spacing:-.5px}.brand span{font-size:13px;font-weight:450;color:var(--muted);margin-left:10px}.state{font-size:13px;color:var(--muted)}h1{font-size:38px;line-height:1.12;letter-spacing:-1.5px;margin:8px 0 10px}h2{font-size:20px;line-height:1.25;margin:0 0 15px}h3{font-size:16px;margin:0 0 6px}p{margin:0 0 14px}.intro{max-width:740px;color:var(--muted);margin-bottom:28px}.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px}.aside{align-self:start}.metric{border-top:1px solid var(--line);padding:17px 0}.metric strong{display:block;font-size:28px;letter-spacing:-1px;color:var(--accent)}.fine{font-size:13px;color:var(--muted)}label{display:block;font-weight:650;margin:16px 0 7px}input,textarea,button{font:inherit}input[type=file]{display:block;width:100%;padding:13px;border:1px dashed #a7b8ba;border-radius:8px;background:var(--paper)}textarea{display:block;width:100%;resize:vertical;min-height:110px;padding:12px;border:1px solid #a7b8ba;border-radius:8px;color:var(--ink)}button{background:var(--accent);color:white;border:0;border-radius:8px;padding:11px 18px;font-weight:650;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}button.secondary{color:var(--accent);background:white;border:1px solid var(--line)}.actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}.note{margin-top:16px;padding:10px 13px;background:#edf4f3;border-radius:7px;color:#315052;overflow-wrap:anywhere}.error{background:#fff1ed;color:#972e1d}.result{margin-top:22px}.answer{font-size:23px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}.source{border-top:1px solid var(--line);padding:16px 0}.source:last-child{padding-bottom:0}.source p{white-space:pre-wrap;overflow-wrap:anywhere}.source strong{color:var(--accent)}details{margin-top:14px}summary{font-weight:650;cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}[hidden]{display:none!important}@media(max-width:760px){.layout{grid-template-columns:1fr}.wrap{padding:18px}h1{font-size:32px}.brand span{display:block;margin-left:0}.panel{padding:18px}}
+
+body{background:#fcfcf9;color:#202e30;font-family:Arial,sans-serif;--accent:#176555}
+.brand,h1,h2,.answer{font-family:Georgia,serif;font-weight:400}
+h1{font-size:44px;margin-top:22px}.brand{font-weight:bold;font-size:27px}
+.brand span{font:14px Arial,sans-serif}.panel{border-radius:10px}
+.wrap{max-width:1390px}.layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#preview{width:100%;height:75vh;border:1px solid var(--line);border-radius:6px}
+.source p{font:17px/1.6 Georgia,serif}.source button{padding:5px 10px;font-size:13px;margin-bottom:10px}
+@media(max-width:830px){.layout{grid-template-columns:minmax(0,1fr)}#preview{height:55vh}}
+</style></head>
+<body>
+<header><div class="wrap"><div class="brand">CiteStrata <span>Scientific QA</span></div><div class="state" id="status" role="status">Checking runtime…</div></div></header>
+<main class="wrap">
+<h1>Ask a research paper</h1><p class="intro">Upload one text-based PDF and ask a question about it. The frozen Qwen3-4B reader uses selected evidence. A separate answer-aware model ranks supporting text blocks with page references.</p>
+<div class="layout">
+<div>
+<section class="panel"><h2>Paper and question</h2>
+<form id="form">
+<label for="pdf">Research paper (PDF)</label><input id="pdf" name="file" type="file" accept=".pdf,application/pdf" required>
+<p class="fine">Up to 20 MiB and 120 pages. No OCR. The PDF is processed for this request, not added to a library.</p>
+<label for="question">Your question</label><textarea id="question" name="question" maxlength="500" placeholder="What were the main findings of the study?" required></textarea>
+<div class="actions"><button id="ask" disabled type="submit">Find evidence and answer</button><button type="button" class="secondary" id="refresh">Check runtime</button></div>
+</form><div class="note" id="message" role="status" hidden></div></section>
+<section class="panel result" id="result" hidden aria-live="polite"><h2>Answer</h2><p class="answer" id="answer"></p><p class="fine" id="stats"></p><h3>Selected citations</h3><p class="fine">Relevance-ranked evidence from the answer-producing context. Not a guarantee of factual correctness.</p><div id="citations"></div>
+<details><summary>View all answer context</summary><div id="context"></div></details>
+<div class="actions"><button type="button" class="secondary" id="download">Download JSON report</button></div>
+</section>
+</div>
+<aside class="panel aside"><section id="reader" hidden><div class="actions"><h2>Source document</h2><a id="external" target="_blank" rel="noopener">Open PDF ↗</a></div><iframe id="preview" title="Source PDF"></iframe></section><div id="metrics"><h2>Research benchmark</h2>
+<div class="metric"><span>Official QASPER test · 1,451 questions</span><strong>50.35 → 55.67%</strong><div class="fine">Answer F1, same tuned 4B reader. +5.31 percentage points from evidence selection and adaptive expansion.</div></div>
+<div class="metric"><span>Separate V6 confirmation · 496 questions</span><strong>20.64 → 40.91%</strong><div class="fine">Evidence F1 with answer-aware citation selection, identical generated answers.</div></div>
+<div class="metric"><span>Mean citations · V6 confirmation</span><strong>7.91 → 1.24</strong><div class="fine">84.31% fewer returned citations.</div></div>
+<p class="fine">These are archived benchmark measurements, not scores from uploaded PDFs. PDF text blocks differ from QASPER paragraphs. The reader and selector were previously trained; no new training occurs in this app.</p>
+</div></aside>
+</div></main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let sourceURL;
+function openPage(page){
+ if(!sourceURL)return;
+ $('preview').src=sourceURL+'#page='+Number(page);
+ $('external').href=$('preview').src;
+ $('reader').scrollIntoView({block:'nearest'});
+}
+function resetResult(){response=null;$('result').hidden=true;message('');}
+$('pdf').onchange=()=>{
+ resetResult();
+ if(sourceURL) URL.revokeObjectURL(sourceURL);
+ const file=$('pdf').files[0];
+ sourceURL=file && file.type==='application/pdf' && file.size<=20*1024*1024 ? URL.createObjectURL(file):null;
+ $('reader').hidden=!sourceURL;$('metrics').hidden=!!sourceURL;
+ if(sourceURL)openPage(1);
+};
+$('question').oninput=resetResult;
+let response = null, running = false, ready = false;
+function message(text, error=false) {
+ $('message').hidden = !text; $('message').textContent = text;
+ $('message').classList.toggle('error', error);
+}
+function syncButton(){ $('ask').disabled = running || !ready; }
+async function check(){
+ $('status').textContent = 'Checking runtime…';
+ try {
+  const res = await fetch('/api/status');
+  if(!res.ok) throw Error('Cannot reach runtime');
+  const data = await res.json();
+  ready = data.ready; $('status').textContent = ready ? (data.loaded ? 'GPU loaded · ' : 'GPU ready · ') + data.device : 'GPU runtime unavailable';
+  if(!ready) message(data.reason || 'GPU not available.',true); else message('');
+ } catch(e){ready=false;$('status').textContent='Runtime unavailable';message(e.message,true);}
+ syncButton();
+}
+function showSources(el, items, empty){
+ el.replaceChildren();
+ if(!items.length){const p=document.createElement('p');p.className='fine';p.textContent=empty;el.append(p);return;}
+ for(const item of items){
+  const block=document.createElement('article');block.className='source';
+  const h=document.createElement('button'); h.type='button';h.onclick=()=>openPage(item.page);h.textContent='View page '+item.page+' · Text block '+item.block;
+  const p=document.createElement('p');p.textContent=item.text;
+  block.append(h,p);el.append(block);
+ }
+}
+$('form').addEventListener('submit', async e=>{
+ e.preventDefault();if(running||!ready)return;
+ const file=$('pdf').files[0]; if(!file || file.size>20*1024*1024){message('Choose a PDF up to 20 MiB.',true);return;}
+ running=true;syncButton();const formData=new FormData($('form'));$('pdf').disabled=$('question').disabled=true;response=null;$('result').hidden=true;message('Reading the PDF and generating an answer. The first request may need to download and load model weights.');
+ try{
+  const res=await fetch('/api/answer',{method:'POST',body:formData});
+  const data=await res.json();
+  if(!res.ok)throw Error(typeof data.detail==='string'?data.detail:'Request failed');
+  response=data;
+  $('answer').textContent=data.status==='incomplete'?'No complete answer returned.':data.answer;
+  $('stats').textContent=(data.context_role==='expanded'?'Expanded evidence':'Initial MMR evidence')+' · '+data.context.length+' text blocks · '+data.prompt_tokens+' prompt tokens · '+data.elapsed_seconds+' s'+(data.cold_start?' (includes model loading)':'');
+  showSources($('citations'),data.citations,'No citations returned.');
+  showSources($('context'),data.context,'No context available.');
+  $('result').hidden=false;message('');
+ }catch(err){message(err.message,true);}
+ finally{$('pdf').disabled=$('question').disabled=false;running=false;syncButton();}
+});
+$('refresh').addEventListener('click',()=>{if(!running)check()});
+$('download').addEventListener('click',()=>{
+ if(!response)return;
+ const url=URL.createObjectURL(new Blob([JSON.stringify(response,null,2)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='citestrata-answer.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+check();
+</script></body></html>

@@ -1,5 +1,38 @@
 let lastAnswer = null;
 
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+let searchStartedAt = null;
+let loadingTimer = null;
+
+// PDF search and scientific verification have different response contracts.
+function normalizeSearchResponse(data, question) {
+  if (!data || typeof data.answer !== "string" || !Array.isArray(data.citations)) {
+    throw new Error("The PDF search API returned an unexpected response.");
+  }
+  const evidence = Array.isArray(data.evidence_used) ? data.evidence_used : data.evidence;
+  if (!Array.isArray(evidence)) {
+    throw new Error("The PDF search API did not return an evidence array.");
+  }
+  return { ...data, question: data.question ?? data.query ?? question, evidence };
+}
+
+async function readApiResponse(response) {
+  const type = response.headers.get("content-type") || "";
+  if (!type.includes("application/json")) {
+    throw new Error(`API returned HTTP ${response.status} instead of JSON.`);
+  }
+  const data = await response.json();
+  if (!response.ok) {
+    const detail = typeof data.detail === "string" ? data.detail : "Request failed";
+    throw new Error(`${detail} (HTTP ${response.status})`);
+  }
+  return data;
+}
+
 const sampleQuestions = [
   "What is self-attention and why is it useful?",
   "What is masked language modeling in BERT?",
@@ -27,7 +60,10 @@ const copyStatus = document.getElementById("copyStatus");
 const recentQuestionsEl = document.getElementById("recentQuestions");
 
 function recentQuestions() {
-  return JSON.parse(localStorage.getItem("paperlensRecentQuestions") || "[]");
+  try {
+    const items = JSON.parse(localStorage.getItem("paperlensRecentQuestions") || "[]");
+    return Array.isArray(items) ? items.filter(q=>typeof q==="string").slice(0,6) : [];
+  } catch { return []; }
 }
 
 function saveRecentQuestion(question) {
@@ -59,8 +95,14 @@ function renderRecentQuestions() {
 }
 
 async function loadStatus() {
-  const response = await fetch("/api/health");
-  const data = await response.json();
+  let data;
+  try {
+    data = await readApiResponse(await fetch("/api/health"));
+  } catch (error) {
+    statusEl.textContent = "API unavailable — check the server terminal";
+    statusDot.classList.remove("ready");
+    return;
+  }
 
   if (data.ready) {
     statusEl.textContent = `${data.paper_count} papers · ${data.chunk_count} chunks`;
@@ -72,15 +114,23 @@ async function loadStatus() {
 }
 
 async function loadPapers() {
-  const response = await fetch("/api/papers");
-  const data = await response.json();
+  let data;
+  try {
+    data = await readApiResponse(await fetch("/api/papers"));
+    if (!Array.isArray(data.papers)) throw new Error("Invalid paper list");
+  } catch (error) {
+    paperListEl.textContent = "Could not load papers. Check the API and refresh.";
+    return;
+  }
 
+  const prior = new Map([...paperListEl.querySelectorAll("input")].map(i=>[i.value,i.checked]));
   paperListEl.innerHTML = "";
 
   data.papers.forEach((paper) => {
     const label = document.createElement("label");
     label.className = "paper-item";
-    label.innerHTML = `<input type="checkbox" checked value="${paper}" /> <span>${paper}</span>`;
+    label.innerHTML = `<input type="checkbox" checked value="${escapeHtml(paper)}" /> <span>${escapeHtml(paper)}</span>`;
+    label.querySelector("input").checked = prior.get(paper) ?? true;
     paperListEl.appendChild(label);
   });
 }
@@ -99,34 +149,58 @@ function searchMode() {
   return document.querySelector("input[name='searchMode']:checked").value;
 }
 
+let searchRevision = 0;
+function invalidateResult() {
+  searchRevision += 1;
+  lastAnswer = null;
+  answerCard.classList.add("hidden");
+  document.getElementById("copyButton").disabled = true;
+  document.getElementById("downloadButton").disabled = true;
+}
+
 function updateCharCounter() {
+  invalidateResult();
   charCounter.textContent = `${questionEl.value.length} / 500`;
 }
 
 function setLoading(isLoading) {
   searchButton.disabled = isLoading;
-  searchButton.textContent = isLoading ? "Finding evidence..." : "Find Evidence";
+  document.getElementById("clearButton").disabled = isLoading;
+  searchButton.textContent = isLoading ? "Finding evidence..." : "Find evidence";
 
   if (isLoading) {
     loadingCard.classList.remove("hidden");
     answerCard.classList.add("hidden");
-    statusEl.textContent = "Reranking passages...";
+    searchStartedAt = Date.now();
+    const update = () => {
+      const seconds = Math.floor((Date.now() - searchStartedAt) / 1000);
+      statusEl.textContent = `Searching and ranking evidence… ${seconds}s`;
+    };
+    update();
+    loadingTimer = setInterval(update, 1000);
     statusDot.classList.remove("ready");
   } else {
+    clearInterval(loadingTimer);
+    loadingTimer = null;
     loadingCard.classList.add("hidden");
   }
 }
 
 function showError(message) {
+  lastAnswer = null;
+  document.getElementById("copyButton").disabled = true;
+  document.getElementById("downloadButton").disabled = true;
   answerCard.classList.remove("hidden");
+  document.getElementById("resultQuestion").textContent = "Search failed";
   answerText.textContent = message;
   strengthBadge.className = "badge weak";
-  strengthBadge.textContent = "Evidence: unavailable";
+  strengthBadge.textContent = "Request error";
   citationsEl.innerHTML = "";
   evidenceEl.innerHTML = "";
 }
 
 async function search() {
+  if (searchButton.disabled) return;
   const question = questionEl.value.trim();
   const papers = selectedPapers();
 
@@ -141,6 +215,9 @@ async function search() {
     return;
   }
 
+  invalidateResult();
+  const revision = searchRevision;
+  const activeMode = searchMode();
   setLoading(true);
 
   try {
@@ -152,21 +229,24 @@ async function search() {
       body: JSON.stringify({
         question,
         paper_titles: papers,
-        search_mode: searchMode(),
+        search_mode: activeMode,
       }),
     });
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.detail || "Search failed.");
-    }
-
-    const data = await response.json();
-    lastAnswer = data;
-    saveRecentQuestion(question);
+    const data = normalizeSearchResponse(await readApiResponse(response), question);
+    if (revision !== searchRevision) return;
+    data.search_mode = activeMode;
     renderAnswer(data);
+    lastAnswer = data;
+    document.getElementById("copyButton").disabled = false;
+    document.getElementById("downloadButton").disabled = false;
+    // A storage failure must not turn a successful search into an API error.
+    try { saveRecentQuestion(question); } catch (error) { console.warn(error); }
   } catch (error) {
-    showError(error.message || "Something went wrong while searching. Please try again.");
+    if (revision !== searchRevision) return;
+    showError(error instanceof TypeError
+      ? "Could not communicate with the API. Check the server terminal and connection."
+      : (error.message || "Search failed. Please try again."));
   } finally {
     setLoading(false);
     await loadStatus();
@@ -181,10 +261,11 @@ function badgeClass(strength) {
 
 function renderAnswer(data) {
   answerCard.classList.remove("hidden");
+  document.getElementById("resultQuestion").textContent = data.question;
   answerText.textContent = data.answer;
 
   strengthBadge.className = badgeClass(data.evidence_strength);
-  strengthBadge.textContent = `Evidence: ${data.evidence_strength}`;
+  strengthBadge.textContent = `Retrieval match: ${data.evidence_strength || "unrated"}`;
 
   citationsEl.innerHTML = "";
   if (!data.citations.length) {
@@ -195,13 +276,23 @@ function renderAnswer(data) {
     const card = document.createElement("div");
     card.className = "citation-card";
     card.innerHTML = `
-      <strong>${citation.paper_title}</strong>
-      <span class="page-pill">Page ${citation.page_number}</span>
+      <strong>${escapeHtml(citation.paper_title)}</strong>
+      <span class="page-pill">Page ${escapeHtml(citation.page_number)}</span>
     `;
-    citationsEl.appendChild(card);
+    const target = data.evidence.findIndex(c=>citation.chunk_id ? c.chunk_id===citation.chunk_id :
+      c.paper_title===citation.paper_title && c.page_number===citation.page_number);
+    if(target>=0){
+      const link=document.createElement("a");
+      link.className=card.className;link.href="#evidence-"+target;
+      link.innerHTML=card.innerHTML+" ↘";
+      citationsEl.appendChild(link);
+    } else citationsEl.appendChild(card);
   });
 
   evidenceEl.innerHTML = "";
+  if (!data.evidence.length) {
+    evidenceEl.textContent = "No evidence passages returned.";
+  }
   data.evidence.forEach((chunk, index) => {
     const scores = [];
     scores.push(`Search ${Number(chunk.search_score || 0).toFixed(3)}`);
@@ -220,9 +311,10 @@ function renderAnswer(data) {
 
     const card = document.createElement("div");
     card.className = "evidence-card";
+    card.id="evidence-"+index; card.tabIndex=-1;
     card.innerHTML = `
-      <strong>${index + 1}. ${chunk.paper_title}, page ${chunk.page_number}</strong>
-      <p>${chunk.text}</p>
+      <strong>${index + 1}. ${escapeHtml(chunk.paper_title)}, page ${escapeHtml(chunk.page_number)}</strong>
+      <p>${escapeHtml(chunk.text)}</p>
       <div class="score-row">
         ${scores.map((score) => `<span class="score-chip">${score}</span>`).join("")}
       </div>
@@ -236,12 +328,12 @@ function answerReport() {
 
   return [
     `Question: ${lastAnswer.question}`,
-    `Search mode: ${searchMode()}`,
+    `Search mode: ${lastAnswer.search_mode || searchMode()}`,
     "",
-    "Answer:",
+    "Extracted passages:",
     lastAnswer.answer,
     "",
-    `Evidence strength: ${lastAnswer.evidence_strength}`,
+    `Retrieval match: ${lastAnswer.evidence_strength || "unrated"}`,
     "",
     "Citations:",
     ...lastAnswer.citations.map((citation) => `- ${citation.citation}`),
@@ -254,6 +346,10 @@ function answerReport() {
 }
 
 searchButton.addEventListener("click", search);
+document.getElementById("paperList").addEventListener("change", invalidateResult);
+document.querySelectorAll('input[name="searchMode"]').forEach(el =>
+  el.addEventListener("change", invalidateResult)
+);
 
 questionEl.addEventListener("input", updateCharCounter);
 
@@ -265,22 +361,26 @@ questionEl.addEventListener("keydown", (event) => {
 
 document.getElementById("clearButton").addEventListener("click", () => {
   questionEl.value = "";
+  answerCard.classList.add("hidden"); lastAnswer=null;
   updateCharCounter();
   questionEl.focus();
 });
 
 document.getElementById("randomButton").addEventListener("click", () => {
-  const question = sampleQuestions[Math.floor(Math.random() * sampleQuestions.length)];
+  const options=[...document.querySelectorAll(".suggestion b")].map(b=>b.textContent);
+  const question=options[Math.floor(Math.random()*options.length)] || sampleQuestions[0];
   questionEl.value = question;
   updateCharCounter();
   questionEl.focus();
 });
 
 document.getElementById("selectAllPapers").addEventListener("click", () => {
+  invalidateResult();
   setAllPapers(true);
 });
 
 document.getElementById("clearPapers").addEventListener("click", () => {
+  invalidateResult();
   setAllPapers(false);
 });
 
@@ -297,7 +397,10 @@ document.getElementById("copyButton").addEventListener("click", async () => {
 
   if (!text) return;
 
-  await navigator.clipboard.writeText(text);
+  try {
+    await navigator.clipboard.writeText(text);
+    copyStatus.textContent="Report copied.";
+  } catch { copyStatus.textContent="Clipboard unavailable. Download the report instead."; }
   copyStatus.classList.remove("hidden");
 
   setTimeout(() => {
@@ -315,13 +418,13 @@ document.getElementById("downloadButton").addEventListener("click", () => {
 
   const link = document.createElement("a");
   link.href = url;
-  link.download = "paperlens-answer.txt";
+  link.download = "citestrata-library.txt";
   link.click();
 
   URL.revokeObjectURL(url);
 });
 
 updateCharCounter();
-renderRecentQuestions();
+try { renderRecentQuestions(); } catch (error) { console.warn(error); }
 loadStatus();
 loadPapers();

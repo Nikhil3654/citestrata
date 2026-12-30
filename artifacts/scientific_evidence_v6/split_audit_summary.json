@@ -1,0 +1,19 @@
+{
+  "calibration_papers": 141,
+  "confirmation_papers": 140,
+  "dev_papers": 281,
+  "dev_questions": 1005,
+  "official_test_loaded": false,
+  "source_archive_sha256": "a28fdf966db827bcee3d873107d6b6669864fb7ca8fbf73a192f5e39191bdb5a",
+  "train_dev_paper_overlap": 0,
+  "train_dev_question_overlap": 0,
+  "train_papers": 888,
+  "train_questions": 2593,
+  "training_counts": {
+    "annotated_groups": 2154,
+    "negative": 17214,
+    "positive": 3671,
+    "unmatched_reference": 3
+  },
+  "training_rows": 20885
+}
